@@ -67,15 +67,6 @@ export async function GET(
             );
         }
 
-        const result = await checkProjectAccess(session.user.id, params.id);
-
-        if (!result) {
-            return NextResponse.json(
-                { error: "Project not found or access denied" },
-                { status: 404 }
-            );
-        }
-
         const project = await prisma.project.findUnique({
             where: { id: params.id },
             include: {
@@ -103,6 +94,19 @@ export async function GET(
                 },
             },
         });
+
+        const hasAccess = project && (
+            project.teamId
+                ? project.team?.members.some((member) => member.userId === session.user.id)
+                : project.createdById === session.user.id
+        );
+
+        if (!project || !hasAccess) {
+            return NextResponse.json(
+                { error: "Project not found or access denied" },
+                { status: 404 }
+            );
+        }
 
         return NextResponse.json(project);
     } catch (error) {

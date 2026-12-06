@@ -63,6 +63,10 @@ export function ProjectTabs({ projectId }: ProjectTabsProps) {
         router.push(`/projects/${projectId}/${href}`);
     };
 
+    const prefetchTab = (href: string) => {
+        router.prefetch(`/projects/${projectId}/${href}`);
+    };
+
     const isActive = (href: string) => {
         return pathname?.includes(`/${href}`);
     };
@@ -97,6 +101,8 @@ export function ProjectTabs({ projectId }: ProjectTabsProps) {
                         <button
                             key={tab.href}
                             onClick={() => handleTabClick(tab.href)}
+                            onMouseEnter={() => prefetchTab(tab.href)}
+                            onFocus={() => prefetchTab(tab.href)}
                             className={cn(
                                 "flex items-center gap-2 px-3 md:px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap flex-shrink-0",
                                 active

@@ -1,48 +1,135 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Tldraw } from 'tldraw';
-import { useSyncDemo } from '@tldraw/sync';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Excalidraw } from '@excalidraw/excalidraw';
+import type { ExcalidrawInitialDataState, ExcalidrawProps } from '@excalidraw/excalidraw/types';
+import '@excalidraw/excalidraw/index.css';
 
-interface CollaborativeCanvasProps {
+interface CanvasProps {
     projectId: string;
-    canvasId: string;
 }
 
-export function CollaborativeCanvas({ projectId, canvasId }: CollaborativeCanvasProps) {
-    // Use tldraw's built-in sync for real-time collaboration
-    const store = useSyncDemo({ roomId: `canvas-${canvasId}` });
-
-    // Theme detection for tldraw
-    const [tldrawTheme, setTldrawTheme] = useState<'light' | 'dark'>('light');
+export function ProjectCanvas({ projectId }: CanvasProps) {
+    const [initialData, setInitialData] = useState<ExcalidrawInitialDataState | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [saveError, setSaveError] = useState<string | null>(null);
+    const [saveStatus, setSaveStatus] = useState<'saved' | 'saving'>('saved');
+    const [theme, setTheme] = useState<'light' | 'dark'>('light');
+    const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const saveQueue = useRef<Promise<void>>(Promise.resolve());
 
     useEffect(() => {
-        const media = window.matchMedia?.('(prefers-color-scheme: dark)');
-        const getTheme = () => {
-            if (document.documentElement.classList.contains('dark')) return 'dark';
-            return media?.matches ? 'dark' : 'light';
+        let cancelled = false;
+
+        async function loadCanvas() {
+            try {
+                const response = await fetch(`/api/projects/${projectId}/canvas`);
+                if (!response.ok) {
+                    throw new Error(`Loading canvas failed (${response.status}).`);
+                }
+
+                const state = await response.json();
+                if (!cancelled) {
+                    setInitialData({
+                        elements: state.elements ?? [],
+                        appState: state.appState ?? {},
+                        files: state.files ?? {},
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading canvas:', error);
+                if (!cancelled) {
+                    setLoadError(error instanceof Error ? error.message : 'Unable to load canvas.');
+                }
+            }
+        }
+
+        void loadCanvas();
+
+        return () => {
+            cancelled = true;
+            if (saveTimer.current) clearTimeout(saveTimer.current);
+        };
+    }, [projectId]);
+
+    useEffect(() => {
+        const media = window.matchMedia('(prefers-color-scheme: dark)');
+        const updateTheme = () => {
+            setTheme(document.documentElement.classList.contains('dark') || media.matches ? 'dark' : 'light');
         };
 
-        setTldrawTheme(getTheme());
+        updateTheme();
+        media.addEventListener('change', updateTheme);
 
-        const onMediaChange = (e: MediaQueryListEvent) => setTldrawTheme(e.matches ? 'dark' : 'light');
-        media?.addEventListener?.('change', onMediaChange);
-
-        const observer = new MutationObserver(() => setTldrawTheme(getTheme()));
+        const observer = new MutationObserver(updateTheme);
         observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
         return () => {
-            media?.removeEventListener?.('change', onMediaChange);
+            media.removeEventListener('change', updateTheme);
             observer.disconnect();
         };
     }, []);
 
+    const handleChange = useCallback<NonNullable<ExcalidrawProps['onChange']>>(
+        (elements, appState, files) => {
+            if (saveTimer.current) clearTimeout(saveTimer.current);
+
+            const body = JSON.stringify({
+                elements,
+                appState: {
+                    viewBackgroundColor: appState.viewBackgroundColor,
+                    scrollX: appState.scrollX,
+                    scrollY: appState.scrollY,
+                    zoom: appState.zoom,
+                },
+                files,
+            });
+
+            setSaveStatus('saving');
+            setSaveError(null);
+            saveTimer.current = setTimeout(() => {
+                saveQueue.current = saveQueue.current
+                    .then(async () => {
+                        const response = await fetch(`/api/projects/${projectId}/canvas`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body,
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`Saving canvas failed (${response.status}).`);
+                        }
+                    })
+                    .then(() => setSaveStatus('saved'))
+                    .catch((error: unknown) => {
+                        console.error('Error saving canvas:', error);
+                        setSaveError(error instanceof Error ? error.message : 'Unable to save canvas.');
+                        setSaveStatus('saved');
+                    });
+            }, 700);
+        },
+        [projectId],
+    );
+
+    if (loadError) {
+        return <div className="p-4 text-red-600" role="alert">Unable to load canvas: {loadError}</div>;
+    }
+
+    if (!initialData) {
+        return <div className="p-4 text-sm text-muted-foreground">Loading canvas…</div>;
+    }
+
     return (
-        <div className={`relative w-full h-full ${tldrawTheme === 'dark' ? 'bg-neutral-900' : 'bg-white'}`}>
-            <Tldraw
-                licenseKey='tldraw-2026-02-25/WyJDd1FjTzVOWiIsWyIqIl0sMTYsIjIwMjYtMDItMjUiXQ.6SjAGtDmbrZj+mebgzhmbiRN715/aKs0UbEV6KdpgzimEELQQQaQhB4ashVhZ0DxtL2MVfijw6wi5U60u3zQ2A'
-                store={store}
-            />
+        <div className="relative h-full w-full">
+            {saveError && (
+                <div className="absolute right-4 top-4 z-10 rounded bg-red-100 px-3 py-2 text-sm text-red-800" role="alert">
+                    {saveError}
+                </div>
+            )}
+            <div className="absolute bottom-3 right-4 z-10 rounded bg-background/80 px-2 py-1 text-xs text-muted-foreground">
+                {saveStatus === 'saving' ? 'Saving…' : 'Saved'}
+            </div>
+            <Excalidraw initialData={initialData} onChange={handleChange} theme={theme} />
         </div>
     );
 }

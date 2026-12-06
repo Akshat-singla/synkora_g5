@@ -33,7 +33,29 @@ export default function RegisterPage() {
     });
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isLoading, setIsLoading] = useState(false);
+    const [googleConfigured, setGoogleConfigured] = useState<boolean | null>(null);
     const [isDarkMode, setIsDarkMode] = useState(true);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        fetch("/api/auth/oauth-status")
+            .then(async (response) => {
+                if (!response.ok) throw new Error("Unable to check Google sign-up configuration.");
+                return response.json();
+            })
+            .then((data) => {
+                if (!cancelled) setGoogleConfigured(Boolean(data.googleConfigured));
+            })
+            .catch((err) => {
+                console.error("Failed to check Google sign-up configuration:", err);
+                if (!cancelled) setGoogleConfigured(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     useEffect(() => {
         const checkTheme = () => {
@@ -277,7 +299,7 @@ export default function RegisterPage() {
                         variant="outline"
                         className="w-full"
                         onClick={handleGoogleSignIn}
-                        disabled={isLoading}
+                        disabled={isLoading || !googleConfigured}
                     >
                         <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
                             <path
@@ -299,6 +321,12 @@ export default function RegisterPage() {
                         </svg>
                         Sign up with Google
                     </Button>
+                    {googleConfigured === false && (
+                        <p className="mt-2 text-sm text-red-600" role="alert">
+                            Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env. Set the Google OAuth
+                            redirect URI to http://localhost:3000/api/auth/callback/google.
+                        </p>
+                    )}
                 </CardContent>
                 <CardFooter className="flex flex-col space-y-2">
                     <div className="text-sm text-muted-foreground text-center">

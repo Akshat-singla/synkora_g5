@@ -17,6 +17,7 @@ export const authOptions: NextAuthOptions = {
         GitHubProvider({
             clientId: process.env.GITHUB_CLIENT_ID || "",
             clientSecret: process.env.GITHUB_CLIENT_SECRET || "",
+            issuer: "https://github.com/login/oauth",
             authorization: {
                 params: {
                     scope: "read:user user:email repo",
@@ -68,12 +69,13 @@ export const authOptions: NextAuthOptions = {
     },
     pages: {
         signIn: "/login",
-        error: "/login",
+        error: "/api/auth/oauth-error",
     },
     callbacks: {
         async jwt({ token, user, account }) {
             if (user) {
                 token.id = user.id;
+                token.sub = String(user.id);
                 try {
                     // Ensure the user has a default personal team on sign-in
                     await ensureDefaultTeam(user.id as string);
@@ -119,5 +121,5 @@ export const authOptions: NextAuthOptions = {
         },
     },
     secret: process.env.NEXTAUTH_SECRET,
-    debug: process.env.NODE_ENV === "development",
+    debug: process.env.NEXTAUTH_DEBUG === "true" && process.env.NODE_ENV !== "production",
 };

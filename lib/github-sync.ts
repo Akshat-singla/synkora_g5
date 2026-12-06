@@ -31,13 +31,13 @@ export async function syncGitHubRepository(repositoryId: string) {
             orderBy: { committedAt: "desc" },
         });
 
-        // Fetch new commits since last sync
+        // On first sync, fetch the latest commits rather than starting at the connection date.
         const { commits } = await githubClient.getCommits(
             repository.owner,
             repository.name,
             {
-                since: lastCommit?.committedAt || repository.createdAt,
                 perPage: MAX_COMMITS_PER_SYNC,
+                ...(lastCommit ? { since: lastCommit.committedAt } : {}),
             }
         );
 

@@ -2,8 +2,7 @@ import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { CollaborativeCanvas } from '@/components/canvas/collaborative-canvas';
-import 'tldraw/tldraw.css';
+import { ProjectCanvas } from '@/components/canvas/collaborative-canvas';
 
 interface CanvasPageProps {
     params: {
@@ -24,7 +23,6 @@ export default async function CanvasPage({ params }: CanvasPageProps) {
             id: params.projectId,
         },
         include: {
-            canvas: true,
             team: {
                 include: {
                     members: {
@@ -50,21 +48,9 @@ export default async function CanvasPage({ params }: CanvasPageProps) {
         redirect('/dashboard');
     }
 
-    // Get or create canvas for this project
-    let canvas = project.canvas;
-    if (!canvas) {
-        canvas = await prisma.canvas.create({
-            data: {
-                projectId: params.projectId,
-                state: {},
-                version: 0,
-            },
-        });
-    }
-
     return (
-        <div className="h-[calc(100vh-8rem)] w-full">
-            <CollaborativeCanvas projectId={params.projectId} canvasId={canvas.id} />
+        <div className="h-full min-h-0 w-full overflow-hidden">
+            <ProjectCanvas projectId={params.projectId} />
         </div>
     );
 }

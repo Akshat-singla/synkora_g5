@@ -60,7 +60,7 @@ export class GitHubClient {
             const commits: GitHubCommit[] = response.data.map((commit) => ({
                 sha: commit.sha,
                 message: commit.commit.message,
-                author: commit.commit.author?.name || "Unknown",
+                author: commit.author?.login || commit.commit.author?.name || "Unknown",
                 authorEmail: commit.commit.author?.email || "",
                 committedAt: new Date(commit.commit.author?.date || Date.now()),
                 url: commit.html_url,

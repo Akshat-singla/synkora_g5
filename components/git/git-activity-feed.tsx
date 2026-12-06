@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { signIn } from "next-auth/react";
 import { CommitCard } from "./commit-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,10 +36,15 @@ interface GitPullRequest {
 
 interface GitActivityFeedProps {
     projectId: string;
+    initialSyncRequired?: boolean;
     onExplainCommit?: (sha: string) => void;
 }
 
-export function GitActivityFeed({ projectId, onExplainCommit }: GitActivityFeedProps) {
+export function GitActivityFeed({
+    projectId,
+    initialSyncRequired = false,
+    onExplainCommit,
+}: GitActivityFeedProps) {
     const [commits, setCommits] = useState<GitCommit[]>([]);
     const [branches, setBranches] = useState<GitBranch[]>([]);
     const [pullRequests, setPullRequests] = useState<GitPullRequest[]>([]);
@@ -50,6 +56,7 @@ export function GitActivityFeed({ projectId, onExplainCommit }: GitActivityFeedP
     const [activeTab, setActiveTab] = useState<"commits" | "branches" | "pulls">("commits");
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(false);
+    const initialSyncStarted = useRef(false);
 
     const fetchCommits = async (searchTerm = "", pageNum = 1) => {
         try {
@@ -127,9 +134,10 @@ export function GitActivityFeed({ projectId, onExplainCommit }: GitActivityFeedP
         }
     };
 
-    const handleSync = async () => {
+    const handleSync = async (initial = false) => {
         try {
             setSyncing(true);
+            if (initial) setLoading(true);
             const response = await fetch(`/api/projects/${projectId}/github/sync`, {
                 method: "POST",
             });
@@ -155,6 +163,7 @@ export function GitActivityFeed({ projectId, onExplainCommit }: GitActivityFeedP
             console.error("Error syncing repository:", error);
         } finally {
             setSyncing(false);
+            if (initial) setLoading(false);
         }
     };
 
@@ -165,6 +174,12 @@ export function GitActivityFeed({ projectId, onExplainCommit }: GitActivityFeedP
     };
 
     useEffect(() => {
+        if (initialSyncRequired && !initialSyncStarted.current) {
+            initialSyncStarted.current = true;
+            void handleSync(true);
+            return;
+        }
+
         if (activeTab === "commits") {
             fetchCommits(searchQuery, page);
         } else if (activeTab === "branches") {
@@ -172,7 +187,7 @@ export function GitActivityFeed({ projectId, onExplainCommit }: GitActivityFeedP
         } else if (activeTab === "pulls") {
             fetchPullRequests();
         }
-    }, [activeTab, projectId]);
+    }, [activeTab, initialSyncRequired, projectId]);
 
     return (
         <div className="space-y-4">
@@ -186,7 +201,7 @@ export function GitActivityFeed({ projectId, onExplainCommit }: GitActivityFeedP
                         <Button
                             variant="default"
                             size="sm"
-                            onClick={() => (window.location.href = "/api/auth/signin/github")}
+                            onClick={() => signIn("github", { callbackUrl: window.location.href })}
                         >
                             Reconnect GitHub
                         </Button>
@@ -232,7 +247,7 @@ export function GitActivityFeed({ projectId, onExplainCommit }: GitActivityFeedP
                 <Button
                     variant="outline"
                     size="sm"
-                    onClick={handleSync}
+                    onClick={() => handleSync()}
                     disabled={syncing}
                 >
                     {syncing ? (

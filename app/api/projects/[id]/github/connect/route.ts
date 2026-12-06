@@ -20,9 +20,8 @@ export async function POST(
 
         const projectId = params.id;
         const body = await request.json();
-        const { githubRepoId, owner, name, fullName, accessToken } = body;
+        const { githubRepoId, owner, name, fullName } = body;
 
-        // Validate required fields (accessToken may be omitted; we'll try to fallback to stored Account)
         if (!githubRepoId || !owner || !name || !fullName) {
             return NextResponse.json(
                 { error: "Missing required fields" },
@@ -36,7 +35,10 @@ export async function POST(
             include: {
                 team: {
                     include: {
-                        members: true,
+                        members: {
+                            where: { userId: session.user.id },
+                            select: { userId: true, role: true },
+                        },
                     },
                 },
             },
@@ -49,13 +51,17 @@ export async function POST(
             );
         }
 
-        // Determine user's role on the project (if any)
+        // Determine the user's role on the project.
         const team = project.team;
-        const member = team?.members?.find((m: any) => m.userId === session.user.id) || null;
-        const userRole = member ? member.role : null;
+        const member = team?.members[0] || null;
+        const userRole = project.teamId
+            ? member?.role ?? null
+            : project.createdById === session.user.id
+                ? "OWNER"
+                : null;
 
         // Only OWNER or EDITOR can connect a GitHub repo
-        if (!member || !userRole || !["OWNER", "EDITOR"].includes(userRole)) {
+        if (!userRole || !["OWNER", "EDITOR"].includes(userRole)) {
             console.warn(`GitHub connect permission denied: user=${session.user.id} role=${userRole} project=${projectId}`);
             return NextResponse.json(
                 { error: "Insufficient permissions to connect repository", role: userRole || "none" },
@@ -63,25 +69,24 @@ export async function POST(
             );
         }
 
-        // If accessToken not provided in body, try to find a linked GitHub account for the user
-        let tokenToStore = accessToken as string | undefined;
-        if (!tokenToStore) {
-            try {
-                const account = await prisma.account.findFirst({
-                    where: { userId: session.user.id, provider: "github" },
-                });
-                if (account?.access_token) {
-                    tokenToStore = account.access_token;
-                }
-            } catch (err) {
-                console.error("Error reading Account for fallback token:", err);
-            }
+        const account = await prisma.account.findFirst({
+            where: { userId: session.user.id, provider: "github" },
+            select: { access_token: true, expires_at: true },
+        });
+
+        if (!account?.access_token) {
+            return NextResponse.json(
+                { error: "Link a GitHub account before connecting a repository." },
+                { status: 400 }
+            );
         }
 
-        if (!tokenToStore) {
+        const tokenToStore = account.access_token;
+
+        if (account.expires_at && account.expires_at <= Math.floor(Date.now() / 1000)) {
             return NextResponse.json(
-                { error: "Missing GitHub access token; please link your GitHub account and try again." },
-                { status: 400 }
+                { error: "Your GitHub connection has expired. Reconnect it in Account Settings." },
+                { status: 401 }
             );
         }
 

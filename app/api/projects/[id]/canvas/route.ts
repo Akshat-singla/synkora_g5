@@ -7,8 +7,8 @@ import { z } from 'zod';
 // Excalidraw state schema - stored within the existing 'state' field
 const canvasStateSchema = z.object({
     elements: z.array(z.any()).optional().default([]),
-    appState: z.record(z.any()).optional().default({}),
-    files: z.record(z.any()).optional().default({}),
+    appState: z.record(z.string(), z.any()).optional().default({}),
+    files: z.record(z.string(), z.any()).optional().default({}),
 });
 
 // GET /api/projects/[id]/canvas - Load canvas state

@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Search, Github } from "lucide-react";
-import { useSession } from "next-auth/react";
 
 interface Repository {
     id: string;
@@ -31,10 +30,10 @@ export function ConnectGitHubModal({
     projectId,
     onConnected,
 }: ConnectGitHubModalProps) {
-    const { data: session } = useSession();
     const [repositories, setRepositories] = useState<Repository[]>([]);
     const [loading, setLoading] = useState(false);
     const [connecting, setConnecting] = useState(false);
+    const [repositoriesError, setRepositoriesError] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedRepo, setSelectedRepo] = useState<Repository | null>(null);
 
@@ -44,32 +43,25 @@ export function ConnectGitHubModal({
             const response = await fetch("/api/github/repositories?page=1&perPage=50");
 
             if (!response.ok) {
-                if (response.status === 403) {
-                    alert("Please connect your GitHub account or sign in with GitHub to access repositories.");
-                    return;
-                }
-                if (response.status === 401) {
-                    // Not signed in
-                    alert("Not signed in. Please sign in with GitHub to continue.");
-                    window.location.href = "/api/auth/signin/github";
-                    return;
-                }
-                throw new Error("Failed to fetch repositories");
+                const data = await response.json().catch(() => null);
+                throw new Error(data?.error || "Failed to fetch repositories.");
             }
 
             const data = await response.json();
-            setRepositories(data.repositories);
+            setRepositories(data.repositories ?? []);
+            setRepositoriesError(null);
         } catch (error) {
             console.error("Error fetching repositories:", error);
+            setRepositoriesError(
+                error instanceof Error ? error.message : "Unable to load GitHub repositories.",
+            );
         } finally {
             setLoading(false);
         }
     };
 
     const handleConnect = async () => {
-        if (!selectedRepo || !session?.githubAccessToken) {
-            return;
-        }
+        if (!selectedRepo) return;
 
         try {
             setConnecting(true);
@@ -83,7 +75,6 @@ export function ConnectGitHubModal({
                     owner: selectedRepo.owner,
                     name: selectedRepo.name,
                     fullName: selectedRepo.fullName,
-                    accessToken: session.githubAccessToken,
                 }),
             });
 
@@ -109,6 +100,8 @@ export function ConnectGitHubModal({
 
     useEffect(() => {
         if (open) {
+            setSelectedRepo(null);
+            setRepositoriesError(null);
             fetchRepositories();
         }
     }, [open]);
@@ -126,21 +119,13 @@ export function ConnectGitHubModal({
                     <DialogTitle>Connect GitHub Repository</DialogTitle>
                 </DialogHeader>
 
-                {!session?.githubAccessToken ? (
+                {repositoriesError ? (
                     <div className="py-8 text-center">
                         <Github className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-                        <p className="text-muted-foreground mb-4">
-                            You need to sign in with GitHub to connect a repository.
-                        </p>
-                        <div className="flex items-center justify-center gap-2">
-                            <Button onClick={() => window.location.href = "/api/auth/signin/github"}>
-                                Sign in with GitHub
-                            </Button>
-                            <Button variant="outline" onClick={() => window.location.href = "/account"}>
-                                Manage Connections
-                            </Button>
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-3">If you've already connected GitHub, try refreshing the modal or reconnecting from Account Settings.</p>
+                        <p className="text-muted-foreground mb-4">{repositoriesError}</p>
+                        <Button variant="outline" onClick={() => window.location.assign("/dashboard/account")}>
+                            Manage GitHub Connection
+                        </Button>
                     </div>
                 ) : (
                     <>

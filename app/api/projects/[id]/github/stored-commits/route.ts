@@ -24,23 +24,28 @@ export async function GET(
         const search = searchParams.get("search") || "";
 
         // Check if user has access to the project
-        const project = await prisma.project.findFirst({
-            where: {
-                id: projectId,
+        const project = await prisma.project.findUnique({
+            where: { id: projectId },
+            include: {
                 team: {
-                    members: {
-                        some: {
-                            userId: session.user.id,
+                    include: {
+                        members: {
+                            where: { userId: session.user.id },
+                            select: { userId: true },
                         },
                     },
                 },
-            },
-            include: {
                 gitRepo: true,
             },
         });
 
-        if (!project) {
+        const hasProjectAccess = project && (
+            project.teamId
+                ? project.team?.members.length
+                : project.createdById === session.user.id
+        );
+
+        if (!project || !hasProjectAccess) {
             return NextResponse.json(
                 { error: "Project not found or insufficient permissions" },
                 { status: 404 }

@@ -19,43 +19,62 @@ export async function GET(
 
         const projectId = params.id;
 
-        // Check if user has access to the project
-        const project = await prisma.project.findFirst({
-            where: {
-                id: projectId,
-                team: {
-                    members: {
-                        some: {
-                            userId: session.user.id,
+        const [project, githubAccount] = await Promise.all([
+            prisma.project.findUnique({
+                where: { id: projectId },
+                include: {
+                    team: {
+                        include: {
+                            members: {
+                                where: { userId: session.user.id },
+                                select: { userId: true, role: true },
+                            },
+                        },
+                    },
+                    gitRepo: {
+                        select: {
+                            id: true,
+                            githubRepoId: true,
+                            owner: true,
+                            name: true,
+                            fullName: true,
+                            lastSyncedAt: true,
+                            createdAt: true,
+                            updatedAt: true,
                         },
                     },
                 },
-            },
-            include: {
-                gitRepo: {
-                    select: {
-                        id: true,
-                        githubRepoId: true,
-                        owner: true,
-                        name: true,
-                        fullName: true,
-                        lastSyncedAt: true,
-                        createdAt: true,
-                        updatedAt: true,
-                    },
-                },
-            },
-        });
+            }),
+            prisma.account.findFirst({
+                where: { userId: session.user.id, provider: "github" },
+                select: { access_token: true, expires_at: true },
+            }),
+        ]);
 
-        if (!project) {
+        const hasProjectAccess = project && (
+            project.teamId
+                ? project.team?.members.length
+                : project.createdById === session.user.id
+        );
+
+        if (!project || !hasProjectAccess) {
             return NextResponse.json(
                 { error: "Project not found or insufficient permissions" },
                 { status: 404 }
             );
         }
 
+        const tokenIsAvailable = Boolean(
+            githubAccount?.access_token &&
+            (!githubAccount.expires_at || githubAccount.expires_at > Math.floor(Date.now() / 1000))
+        );
+
         return NextResponse.json({
             gitRepo: project.gitRepo,
+            hasGitHubAccount: tokenIsAvailable,
+            githubOAuthConfigured: Boolean(
+                process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
+            ),
         });
     } catch (error) {
         console.error("Error fetching GitHub repository:", error);
@@ -81,25 +100,28 @@ export async function DELETE(
         }
 
         const projectId = params.id;
-
-        // Check if user has access to the project
-        const project = await prisma.project.findFirst({
-            where: {
-                id: projectId,
+        const project = await prisma.project.findUnique({
+            where: { id: projectId },
+            include: {
                 team: {
-                    members: {
-                        some: {
-                            userId: session.user.id,
-                            role: {
-                                in: ["OWNER", "EDITOR"],
-                            },
+                    include: {
+                        members: {
+                            where: { userId: session.user.id },
+                            select: { role: true },
                         },
                     },
                 },
             },
         });
 
-        if (!project) {
+        const memberRole = project?.team?.members[0]?.role;
+        const canDisconnect = project && (
+            project.teamId
+                ? memberRole === "OWNER" || memberRole === "EDITOR"
+                : project.createdById === session.user.id
+        );
+
+        if (!project || !canDisconnect) {
             return NextResponse.json(
                 { error: "Project not found or insufficient permissions" },
                 { status: 404 }

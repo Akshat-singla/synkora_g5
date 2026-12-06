@@ -20,27 +20,29 @@ export async function POST(
 
         const projectId = params.id;
 
-        // Check if user has access to the project
-        const project = await prisma.project.findFirst({
-            where: {
-                id: projectId,
+        const project = await prisma.project.findUnique({
+            where: { id: projectId },
+            include: {
                 team: {
-                    members: {
-                        some: {
-                            userId: session.user.id,
-                            role: {
-                                in: ["OWNER", "EDITOR"],
-                            },
+                    include: {
+                        members: {
+                            where: { userId: session.user.id },
+                            select: { role: true },
                         },
                     },
                 },
-            },
-            include: {
                 gitRepo: true,
             },
         });
 
-        if (!project) {
+        const memberRole = project?.team?.members[0]?.role;
+        const canSync = project && (
+            project.teamId
+                ? memberRole === "OWNER" || memberRole === "EDITOR"
+                : project.createdById === session.user.id
+        );
+
+        if (!project || !canSync) {
             return NextResponse.json(
                 { error: "Project not found or insufficient permissions" },
                 { status: 404 }

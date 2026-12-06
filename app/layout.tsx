@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import SessionProvider from "@/components/providers/session-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
@@ -8,17 +8,18 @@ export const metadata: Metadata = {
     title: "Synkora - Collaborative Project Management",
     description: "AI-assisted project management platform with real-time collaboration",
     manifest: "/manifest.json",
-    themeColor: "#22c55e",
     appleWebApp: {
         capable: true,
         statusBarStyle: "default",
         title: "Synkora",
     },
-    viewport: {
-        width: "device-width",
-        initialScale: 1,
-        maximumScale: 1,
-    },
+};
+
+export const viewport: Viewport = {
+    themeColor: "#22c55e",
+    width: "device-width",
+    initialScale: 1,
+    maximumScale: 1,
 };
 
 export default function RootLayout({

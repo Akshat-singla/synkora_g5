@@ -24,7 +24,7 @@ export default function SpreadsheetPage() {
         return data;
     };
 
-    const [data, setData] = useState(generateEmptyData());
+    const [data, setData] = useState(generateEmptyData);
     const [selected, setSelected] = useState<any>(null);
     const [clipboard, setClipboard] = useState<any>(null);
     const [contextMenu, setContextMenu] = useState({ visible: false, x: 0, y: 0 });
