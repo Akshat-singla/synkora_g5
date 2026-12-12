@@ -86,6 +86,27 @@ export const authOptions: NextAuthOptions = {
             // Store GitHub access token in JWT during initial sign-in
             if (account?.provider === "github" && account?.access_token) {
                 token.githubAccessToken = account.access_token;
+
+                if (token.id && account.providerAccountId) {
+                    try {
+                        await prisma.account.updateMany({
+                            where: {
+                                userId: token.id as string,
+                                provider: "github",
+                                providerAccountId: account.providerAccountId,
+                            },
+                            data: {
+                                access_token: account.access_token,
+                                expires_at: account.expires_at ?? null,
+                                refresh_token: account.refresh_token ?? null,
+                                token_type: account.token_type ?? null,
+                                scope: account.scope ?? null,
+                            },
+                        });
+                    } catch (error) {
+                        console.error("Error refreshing GitHub account token:", error);
+                    }
+                }
             }
             // Look up a linked GitHub token once. Repeating this on every session
             // check kept a database query on the path Alice hits while moving around.

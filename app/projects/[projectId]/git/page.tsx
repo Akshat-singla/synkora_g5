@@ -38,7 +38,8 @@ export default function GitPage() {
             const response = await fetch(`/api/projects/${projectId}/github`);
 
             if (!response.ok) {
-                throw new Error("Failed to fetch GitHub repository");
+                const data = await response.json().catch(() => null);
+                throw new Error(data?.error || "Failed to fetch GitHub repository");
             }
 
             const data = await response.json();
@@ -47,6 +48,11 @@ export default function GitPage() {
             setGitHubOAuthConfigured(data.githubOAuthConfigured);
         } catch (error) {
             console.error("Error fetching GitHub repository:", error);
+            setGitHubLinkError(
+                error instanceof Error
+                    ? error.message
+                    : "Could not verify the GitHub connection. Please try again.",
+            );
         } finally {
             setLoading(false);
         }
@@ -126,8 +132,15 @@ export default function GitPage() {
             shouldUpdateUrl = true;
         }
 
-        if (hasGitHubAccount && url.searchParams.get("connectRepo") === "1") {
-            setShowConnectModal(true);
+        if (!loading && url.searchParams.get("connectRepo") === "1") {
+            if (hasGitHubAccount) {
+                setShowConnectModal(true);
+            } else {
+                setGitHubLinkError((currentError) =>
+                    currentError ??
+                    "GitHub authorization returned, but no active GitHub account was found. Check your session and try connecting again.",
+                );
+            }
             url.searchParams.delete("connectRepo");
             shouldUpdateUrl = true;
         }
@@ -139,7 +152,7 @@ export default function GitPage() {
                 `${url.pathname}${url.search}${url.hash}`,
             );
         }
-    }, [hasGitHubAccount]);
+    }, [hasGitHubAccount, loading]);
 
     const connectButtonLabel = hasGitHubAccount
         ? "Select GitHub Repository"
