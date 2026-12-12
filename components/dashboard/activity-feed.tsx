@@ -56,9 +56,9 @@ function getActivityMessage(activity: Activity): string {
         case "GIT_COMMIT":
             return `New commit: ${data.message}`;
         case "MARKDOWN_CREATED":
-            return `Document "${data.title}" was created`;
+            return `Document "${data.title || data.fileTitle || data.fileName || "Untitled"}" was created`;
         case "MARKDOWN_UPDATED":
-            return `Document "${data.title}" was updated`;
+            return `Document "${data.title || data.fileTitle || data.fileName || "Untitled"}" was updated`;
         case "AI_SUGGESTION":
             return `AI suggested: ${data.suggestion}`;
         case "MEMBER_JOINED":

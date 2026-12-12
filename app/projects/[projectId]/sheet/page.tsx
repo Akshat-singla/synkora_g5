@@ -33,6 +33,26 @@ export default function SpreadsheetPage() {
     const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
     const spreadsheetRef = useRef<HTMLDivElement>(null);
     const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const hasLoadedRef = useRef(false);
+
+    const cellsFromSaved = (saved: any) => {
+        if (saved?.cells && Array.isArray(saved.cells)) {
+            return saved.cells;
+        }
+        if (!saved?.rows || !Array.isArray(saved.rows)) {
+            return null;
+        }
+        const grid = generateEmptyData();
+        saved.rows.forEach((row: any[], rowIndex: number) => {
+            if (!Array.isArray(row) || !grid[rowIndex]) return;
+            row.forEach((cell, columnIndex) => {
+                if (!grid[rowIndex][columnIndex]) return;
+                const value = typeof cell === "string" ? cell : cell?.value ?? "";
+                grid[rowIndex][columnIndex] = { value: String(value ?? "") };
+            });
+        });
+        return grid;
+    };
 
     // Load saved spreadsheet data on mount
     useEffect(() => {
@@ -42,8 +62,9 @@ export default function SpreadsheetPage() {
                 const response = await fetch(`/api/projects/${projectId}/spreadsheet`);
                 if (response.ok) {
                     const result = await response.json();
-                    if (result.data && result.data.cells) {
-                        setData(result.data.cells);
+                    const cells = cellsFromSaved(result.data);
+                    if (cells) {
+                        setData(cells);
                     }
                     if (result.data && result.data.mergedCells) {
                         setMergedCells(result.data.mergedCells);
@@ -52,6 +73,7 @@ export default function SpreadsheetPage() {
             } catch (error) {
                 console.error("Error loading spreadsheet:", error);
             } finally {
+                hasLoadedRef.current = true;
                 setIsLoading(false);
             }
         };
@@ -110,6 +132,7 @@ export default function SpreadsheetPage() {
     // Save on blur, visibility change, and beforeunload
     useEffect(() => {
         const saveNow = () => {
+            if (!hasLoadedRef.current) return;
             if (saveTimeoutRef.current) {
                 clearTimeout(saveTimeoutRef.current);
                 saveTimeoutRef.current = null;

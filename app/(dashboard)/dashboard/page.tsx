@@ -41,11 +41,16 @@ export default function DashboardPage() {
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [error, setError] = useState("");
 
+    const userId = user?.id;
+
     useEffect(() => {
-        if (!authLoading && user) {
-            fetchData();
+        if (authLoading) return;
+        if (!userId) {
+            setIsLoadingData(false);
+            return;
         }
-    }, [authLoading, user]);
+        fetchData();
+    }, [authLoading, userId]);
 
     const fetchData = async () => {
         try {

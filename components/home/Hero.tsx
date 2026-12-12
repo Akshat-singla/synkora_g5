@@ -44,7 +44,7 @@ export default function Hero() {
 							<br />
 							<div className="mx-auto max-w-4xl text-center text-4xl font-semibold leading-[1.08] text-white md:text-6xl lg:text-7xl">
 								<BlurText
-									text="Your team's visual command center.With AI."
+									text="Your team's visual command center. With AI."
 									delay={150}
 									animateBy="words"
 									direction="top"

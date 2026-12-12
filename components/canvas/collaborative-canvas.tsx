@@ -1,9 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Excalidraw } from '@excalidraw/excalidraw';
+import dynamic from 'next/dynamic';
 import type { ExcalidrawInitialDataState, ExcalidrawProps } from '@excalidraw/excalidraw/types';
 import '@excalidraw/excalidraw/index.css';
+
+const Excalidraw = dynamic(
+    async () => (await import('@excalidraw/excalidraw')).Excalidraw,
+    { ssr: false }
+);
 
 interface CanvasProps {
     projectId: string;

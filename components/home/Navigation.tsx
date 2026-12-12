@@ -50,11 +50,11 @@ export const Navigation = ({ className }: NavigationProps) => {
           position: "relative",
         }}
       >
-      <div className="px-8 py-5">
-        <div className="grid grid-cols-3 items-center w-full">
+      <div className="px-5 py-3 sm:px-8 sm:py-4">
+        <div className="flex items-center justify-between gap-4 w-full">
 
           {/* LEFT — LOGO */}
-          <div className="flex justify-start">
+          <div className="flex shrink-0 justify-start">
             <img
               src="/images/logo.png"
               alt="Synkora Logo"
@@ -63,7 +63,7 @@ export const Navigation = ({ className }: NavigationProps) => {
           </div>
 
           {/* CENTER — NAV LINKS */}
-          <div className="hidden md:flex justify-center items-center space-x-8">
+          <div className="hidden md:flex flex-1 items-center justify-center gap-6 whitespace-nowrap text-sm">
             <Link
               href="/"
               className="text-white/60 hover:text-white transition-all duration-200 hover:drop-shadow-[0_0_10px_white] pointer-events-auto"
@@ -101,12 +101,12 @@ export const Navigation = ({ className }: NavigationProps) => {
           </div>
 
           {/* RIGHT — CTA BUTTONS */}
-          <div className="flex justify-end items-center space-x-4">
+          <div className="flex shrink-0 justify-end items-center gap-2 sm:gap-4">
 
             {/* LOGIN */}
             <Button
               variant="ghost"
-              className="hidden sm:inline-flex text-white/80 hover:text-white hover:scale-105 transition-all duration-200 hover:drop-shadow-[0_0_8px_white] pointer-events-auto"
+              className="hidden sm:inline-flex text-white/80 hover:bg-white/10 hover:text-white hover:scale-105 transition-all duration-200 hover:drop-shadow-[0_0_8px_white] pointer-events-auto"
             >
               <Link href="/login" className="pointer-events-auto">LOGIN</Link>
             </Button>
@@ -114,9 +114,7 @@ export const Navigation = ({ className }: NavigationProps) => {
             {/* NOTIFY BUTTON */}
             <Button
               variant="outline"
-              className="border-white/20 text-white/90 rounded-full px-6 py-2 
-              hover:border-white hover:text-white hover:scale-105 
-              hover:drop-shadow-[0_0_12px_white] transition-all duration-200 pointer-events-auto"
+              className="rounded-full border-transparent bg-white px-5 py-2 text-black hover:bg-white/90 hover:text-black pointer-events-auto"
             >
               Notify me
             </Button>

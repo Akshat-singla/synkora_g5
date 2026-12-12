@@ -1,7 +1,7 @@
 const { createServer } = require("http");
 const { parse } = require("url");
 const next = require("next");
-const {verify} = require("jsonwebtoken");
+const {decode} = require("next-auth/jwt");
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = "localhost";
@@ -51,21 +51,40 @@ app.prepare().then(() => {
         // Middleware for authentication
         io.use(async (socket, next) => {
             try {
-                const token = socket.handshake.auth.token;
+                const cookieHeader = socket.handshake.headers.cookie || "";
+                const cookies = {};
+                for (const part of cookieHeader.split(";")) {
+                    const separator = part.indexOf("=");
+                    if (separator === -1) continue;
+                    const name = part.slice(0, separator).trim();
+                    const value = part.slice(separator + 1).trim();
+                    try {
+                        cookies[name] = decodeURIComponent(value);
+                    } catch {
+                        cookies[name] = value;
+                    }
+                }
 
-                if (!token) {
+                const sessionToken =
+                    cookies["next-auth.session-token"] ||
+                    cookies["__Secure-next-auth.session-token"];
+
+                if (!sessionToken) {
                     return next(new Error("Authentication required"));
                 }
 
-                // Verify the JWT token directly using the NEXTAUTH_SECRET
-                const decoded = verify(token, process.env.NEXTAUTH_SECRET);
+                // NextAuth stores an encrypted session token, not a raw signed JWT.
+                const decoded = await decode({
+                    token: sessionToken,
+                    secret: process.env.NEXTAUTH_SECRET,
+                });
 
-                if (!decoded || !decoded.id) {
+                const userId = decoded?.id || decoded?.sub;
+                if (!decoded || !userId) {
                     return next(new Error("Invalid token"));
                 }
 
-                // Attach user info to socket
-                socket.userId = decoded.id;
+                socket.userId = userId;
                 socket.userName = decoded.name || "Anonymous";
                 socket.userEmail = decoded.email;
                 socket.userImage = decoded.picture || decoded.image;

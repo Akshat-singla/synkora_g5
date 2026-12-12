@@ -247,7 +247,7 @@ async function main() {
             type: 'MARKDOWN_CREATED',
             data: {
                 fileId: markdown.id,
-                fileName: markdown.title,
+                fileTitle: markdown.title,
                 createdBy: user1.name,
             },
         },

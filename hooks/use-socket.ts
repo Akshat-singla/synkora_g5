@@ -37,30 +37,9 @@ export function useSocket(options: UseSocketOptions = {}) {
 
         // Get the JWT token from cookies for socket authentication
         const getJWTToken = async () => {
-            try {
-                // Fetch the session to get the JWT token
-                const response = await fetch('/api/auth/session');
-                const sessionData = await response.json();
-
-                // The actual JWT token is in the cookie, but we can use the user ID as fallback
-                // For proper authentication, we need to extract the JWT from the cookie
-                const cookies = document.cookie.split(';');
-                let jwtToken = '';
-
-                // Look for next-auth session token
-                for (const cookie of cookies) {
-                    const [name, value] = cookie.trim().split('=');
-                    if (name === 'next-auth.session-token' || name === '__Secure-next-auth.session-token') {
-                        jwtToken = value;
-                        break;
-                    }
-                }
-
-                return jwtToken || session.user.id;
-            } catch (error) {
-                console.error('Failed to get JWT token:', error);
-                return session.user.id;
-            }
+            // The NextAuth session cookie is httpOnly. The socket server reads
+            // that cookie from the handshake instead of a client-supplied token.
+            return "";
         };
 
         const initSocket = async () => {

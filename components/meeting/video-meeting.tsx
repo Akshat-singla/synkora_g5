@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ZegoUIKitPrebuilt } from "@zegocloud/zego-uikit-prebuilt";
 import { useAuth } from "@/hooks/use-auth";
 
 interface VideoMeetingProps {
@@ -29,6 +28,8 @@ export function VideoMeeting({ projectId, projectName, onLeave }: VideoMeetingPr
 
             // Generate unique room ID based on project
             const roomID = `project-${projectId}`;
+
+            const { ZegoUIKitPrebuilt } = await import("@zegocloud/zego-uikit-prebuilt");
 
             // Generate user token
             const kitToken = ZegoUIKitPrebuilt.generateKitTokenForTest(
