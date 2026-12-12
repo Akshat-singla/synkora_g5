@@ -87,8 +87,9 @@ export const authOptions: NextAuthOptions = {
             if (account?.provider === "github" && account?.access_token) {
                 token.githubAccessToken = account.access_token;
             }
-            // If token doesn't have githubAccessToken, try to fetch it from database
-            if (!token.githubAccessToken && token.id) {
+            // Look up a linked GitHub token once. Repeating this on every session
+            // check kept a database query on the path Alice hits while moving around.
+            if (!token.githubAccessToken && token.id && !token.githubAccessChecked) {
                 try {
                     const githubAccount = await prisma.account.findFirst({
                         where: {
@@ -100,6 +101,7 @@ export const authOptions: NextAuthOptions = {
                         },
                     });
 
+                    token.githubAccessChecked = true;
                     if (githubAccount?.access_token) {
                         token.githubAccessToken = githubAccount.access_token;
                     }

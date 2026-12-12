@@ -29,6 +29,18 @@ const columns: { title: string; status: TaskStatus }[] = [
     { title: "Done", status: "DONE" },
 ];
 
+const columnStatuses = new Set<string>(columns.map((column) => column.status));
+
+function statusFromDropTarget(
+    overId: string,
+    tasks: (Task & { assignee?: User | null })[]
+): TaskStatus | null {
+    if (columnStatuses.has(overId)) {
+        return overId as TaskStatus;
+    }
+    return tasks.find((task) => task.id === overId)?.status ?? null;
+}
+
 export function KanbanBoard({
     projectId,
     initialTasks,
@@ -59,7 +71,8 @@ export function KanbanBoard({
         if (!over) return;
 
         const taskId = active.id as string;
-        const newStatus = over.id as TaskStatus;
+        const newStatus = statusFromDropTarget(String(over.id), initialTasks);
+        if (!newStatus) return;
 
         const task = initialTasks.find((t) => t.id === taskId);
         if (!task || task.status === newStatus) return;

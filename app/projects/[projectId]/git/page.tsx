@@ -258,7 +258,7 @@ export default function GitPage() {
             />
 
             {/* Floating AI Chat */}
-            <div className="fixed right-6 bottom-6 z-50">
+            <div className="fixed right-24 bottom-6 z-50">
                 {showChat ? (
                     <Card className="w-96 h-96 shadow-lg overflow-hidden flex flex-col">
                         <CardHeader className="flex items-center justify-between px-3 py-2 border-b">

@@ -20,6 +20,7 @@ interface ActiveUser {
 export function useSocket(options: UseSocketOptions = {}) {
     const { projectId, autoConnect = true } = options;
     const { data: session } = useSession();
+    const userId = session?.user?.id;
     const [socket, setSocket] = useState<Socket | null>(null);
     const [isConnected, setIsConnected] = useState(false);
     const [isReconnecting, setIsReconnecting] = useState(false);
@@ -31,7 +32,7 @@ export function useSocket(options: UseSocketOptions = {}) {
 
     // Connect to socket with authentication
     useEffect(() => {
-        if (!session?.user || !autoConnect) {
+        if (!userId || !autoConnect) {
             return;
         }
 
@@ -162,7 +163,7 @@ export function useSocket(options: UseSocketOptions = {}) {
         };
 
         initSocket();
-    }, [session, autoConnect, projectId]);
+    }, [userId, autoConnect, projectId]);
 
     // Handle project room changes
     useEffect(() => {

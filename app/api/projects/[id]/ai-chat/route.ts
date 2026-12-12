@@ -159,6 +159,8 @@ export async function POST(
     }
 }
 
+let openAIRejected = false;
+
 // Helper function to generate AI response
 async function generateAIResponse(
     message: string,
@@ -173,8 +175,7 @@ async function generateAIResponse(
     // Check if OpenAI API key is configured
     const apiKey = process.env.OPENAI_API_KEY;
 
-    if (!apiKey) {
-        // Fallback to rule-based responses if no API key
+    if (!apiKey || openAIRejected) {
         return generateFallbackResponse(message, context);
     }
 
@@ -215,6 +216,11 @@ Provide helpful, concise, and actionable advice. Be friendly and professional.`;
                 }),
             }
         );
+
+        if (response.status === 401 || response.status === 403) {
+            openAIRejected = true;
+            throw new Error("OpenAI API rejected the configured key");
+        }
 
         if (!response.ok) {
             throw new Error("OpenAI API request failed");

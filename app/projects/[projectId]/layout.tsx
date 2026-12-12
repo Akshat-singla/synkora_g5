@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { ProjectHeader } from "@/components/project/project-header";
 import { ProjectTabs } from "@/components/project/project-tabs";
 import { ProjectSidebar } from "@/components/project/project-sidebar";
+import { ProjectAIAssistant } from "@/components/chatbot/project-ai-assistant";
 
 type ProjectWithRelations = Project & {
     team?: (Team & {
@@ -61,15 +62,7 @@ export default function ProjectLayout({
         }
     };
 
-    if (isLoading) {
-        return (
-            <div className="flex min-h-screen items-center justify-center">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
-        );
-    }
-
-    if (error || !project) {
+    if (error) {
         return (
             <div className="flex min-h-screen items-center justify-center">
                 <div className="text-center px-4">
@@ -89,22 +82,29 @@ export default function ProjectLayout({
 
     return (
         <div className="flex h-screen overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 dark:from-gray-950 dark:to-black">
-            {/* Project Sidebar with Team Members - Desktop */}
-            <ProjectSidebar
-                project={project}
-                isOpen={isSidebarOpen}
-                onClose={() => setIsSidebarOpen(false)}
-            />
+            {project ? (
+                <ProjectSidebar
+                    project={project}
+                    isOpen={isSidebarOpen}
+                    onClose={() => setIsSidebarOpen(false)}
+                />
+            ) : null}
 
             {/* Main Content Area */}
             <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-                {/* Project Header - Fixed height */}
                 <div className="flex-shrink-0">
-                    <ProjectHeader
-                        project={project}
-                        onProjectUpdate={fetchProject}
-                        onMenuClick={() => setIsSidebarOpen(true)}
-                    />
+                    {project ? (
+                        <ProjectHeader
+                            project={project}
+                            onProjectUpdate={fetchProject}
+                            onMenuClick={() => setIsSidebarOpen(true)}
+                        />
+                    ) : (
+                        <div className="flex h-14 items-center gap-2 border-b px-4 text-sm text-muted-foreground">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Opening project
+                        </div>
+                    )}
                 </div>
 
                 {/* Project Tabs Navigation - Fixed height */}
@@ -119,6 +119,9 @@ export default function ProjectLayout({
                     </div>
                 </main>
             </div>
+            {project ? (
+                <ProjectAIAssistant projectId={projectId} projectName={project.name} />
+            ) : null}
         </div>
     );
 }

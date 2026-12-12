@@ -120,6 +120,7 @@ export function ProjectAIAssistant({ projectId, projectName }: ProjectAIAssistan
                 onClick={() => setIsOpen(true)}
                 className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg bg-[#22c55e] hover:bg-[#16a34a] text-white z-50"
                 size="icon"
+                aria-label="Open AI Assistant"
             >
                 <Bot className="h-6 w-6" />
             </Button>

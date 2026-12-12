@@ -112,7 +112,7 @@ export function ProjectTabs({ projectId }: ProjectTabsProps) {
                             title={`${tab.name} (⌘${tab.shortcut})`}
                         >
                             <Icon className="h-4 w-4" />
-                            <span className="hidden sm:inline">{tab.name}</span>
+                            <span>{tab.name}</span>
                         </button>
                     );
                 })}

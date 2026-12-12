@@ -34,6 +34,7 @@ export default function RegisterPage() {
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isLoading, setIsLoading] = useState(false);
     const [googleConfigured, setGoogleConfigured] = useState<boolean | null>(null);
+    const [githubConfigured, setGithubConfigured] = useState<boolean | null>(null);
     const [isDarkMode, setIsDarkMode] = useState(true);
 
     useEffect(() => {
@@ -45,11 +46,17 @@ export default function RegisterPage() {
                 return response.json();
             })
             .then((data) => {
-                if (!cancelled) setGoogleConfigured(Boolean(data.googleConfigured));
+                if (!cancelled) {
+                    setGoogleConfigured(Boolean(data.googleConfigured));
+                    setGithubConfigured(Boolean(data.githubConfigured));
+                }
             })
             .catch((err) => {
                 console.error("Failed to check Google sign-up configuration:", err);
-                if (!cancelled) setGoogleConfigured(false);
+                if (!cancelled) {
+                    setGoogleConfigured(false);
+                    setGithubConfigured(false);
+                }
             });
 
         return () => {
@@ -163,6 +170,16 @@ export default function RegisterPage() {
             await signIn("google", { callbackUrl: "/dashboard" });
         } catch (error) {
             setErrors({ general: "Failed to sign in with Google" });
+            setIsLoading(false);
+        }
+    };
+
+    const handleGitHubSignIn = async () => {
+        setIsLoading(true);
+        try {
+            await signIn("github", { callbackUrl: "/dashboard" });
+        } catch (error) {
+            setErrors({ general: "Failed to sign in with GitHub" });
             setIsLoading(false);
         }
     };
@@ -321,10 +338,31 @@ export default function RegisterPage() {
                         </svg>
                         Sign up with Google
                     </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="mt-2 w-full"
+                        onClick={handleGitHubSignIn}
+                        disabled={isLoading || !githubConfigured}
+                    >
+                        <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                                fill="currentColor"
+                                d="M12 .5C5.73.5.5 5.73.5 12.02c0 5.09 3.29 9.4 7.86 10.93.58.1.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.79 2.73 1.27 3.4.97.1-.76.41-1.27.74-1.56-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.2-3.1-.12-.3-.52-1.52.11-3.17 0 0 .97-.31 3.18 1.2a11.1 11.1 0 0 1 5.8 0c2.2-1.51 3.17-1.2 3.17-1.2.64 1.65.24 2.87.12 3.17.75.81 1.2 1.84 1.2 3.1 0 4.43-2.69 5.4-5.25 5.69.42.36.8 1.08.8 2.18 0 1.57-.01 2.84-.01 3.23 0 .31.21.67.8.56A10.52 10.52 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z"
+                            />
+                        </svg>
+                        Sign up with GitHub
+                    </Button>
                     {googleConfigured === false && (
                         <p className="mt-2 text-sm text-red-600" role="alert">
                             Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env. Set the Google OAuth
                             redirect URI to http://localhost:3000/api/auth/callback/google.
+                        </p>
+                    )}
+                    {githubConfigured === false && (
+                        <p className="mt-2 text-sm text-red-600" role="alert">
+                            Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to .env. Set the GitHub OAuth
+                            callback URL to http://localhost:3000/api/auth/callback/github.
                         </p>
                     )}
                 </CardContent>
